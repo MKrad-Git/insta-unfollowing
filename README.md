@@ -38,7 +38,7 @@ This script runs in your browser console while Instagram's followers/following m
 
 Repeat this process once for your **following** list and once for your **followers** list. You'll end up with two CSVs.
 
-### ⚠️ Important caveat — Instagram lazy-loads the following list
+### Important caveat — Instagram lazy-loads the following list
 
 Instagram doesn't load your entire following list into the DOM at once. It loads users in batches as you scroll, and there's a limit to how many it will show in a single session of the modal. **You may not get your full following list in one scroll-through.**
 

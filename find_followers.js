@@ -1,40 +1,44 @@
 (() => {
-    const baseUrl = "https://instagram.com";
-    const scrapedUsers = new Map(); // Using Map to store username: url pairs uniquely
+  const BASE_URL = "https://www.instagram.com";
+  const scrapedUsers = new Map();
+  const filename = prompt("Name this export:", "instagram-export") || "instagram-export";
 
-    console.log("🚀 Scraper started. Scroll through the followers list now...");
-    console.log("Type 'stopScraping()' in the console when you are finished.");
+  const getFollowerLinks = () =>
+    Array.from(document.querySelectorAll('div[role="dialog"] a[href^="/"]'))
+      .filter(a => {
+        const text = a.textContent.trim();
+        return text.length > 0 && !text.includes("\n");
+      });
 
-    const interval = setInterval(() => {
-        const links = Array.from(document.querySelectorAll('div[role="dialog"] a[href^="/"]'))
-            .filter(a => a.textContent.trim().length > 0 && !a.textContent.includes('\n'));
+  const scrapeVisible = () => {
+    getFollowerLinks().forEach(a => {
+      const username = a.textContent.trim();
+      const url = BASE_URL + a.getAttribute("href").split("?")[0];
+      if (!scrapedUsers.has(username)) {
+        scrapedUsers.set(username, url);
+        console.log(`${scrapedUsers.size}. ${username}`);
+      }
+    });
+  };
 
-        links.forEach(a => {
-            const username = a.textContent.trim();
-            const url = baseUrl + a.getAttribute("href").split("?")[0];
-            if (!scrapedUsers.has(username)) {
-                scrapedUsers.set(username, url);
-                console.log(`✅ Scraped: ${username} (Total: ${scrapedUsers.size})`);
-            }
-        });
-    }, 1000); // Scrapes every 1 second
+  const downloadCSV = () => {
+    const rows = Array.from(scrapedUsers.entries())
+      .map(([username, url]) => `"${username}","${url}"`)
+      .join("\n");
+    const csv = "data:text/csv;charset=utf-8," + encodeURIComponent("Username,URL\n" + rows);
 
-    // Function to stop and download
-    window.stopScraping = () => {
-        clearInterval(interval);
-        const users = Array.from(scrapedUsers.entries()).map(([username, url]) => ({ username, url }));
-        
-        const csvHeader = "Username,URL\n";
-        const csvBody = users.map(u => `"${u.username}","${u.url}"`).join("\n");
-        const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(csvHeader + csvBody);
+    const link = document.createElement("a");
+    link.setAttribute("href", csv);
+    link.setAttribute("download", `${filename}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
-        const downloadLink = document.createElement("a");
-        downloadLink.setAttribute("href", csvContent);
-        downloadLink.setAttribute("download", `instagram_scraped_${users.length}_users.csv`);
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        
-        console.log(`💾 Downloaded ${users.length} users.`);
-    };
+  window.stopScraping = () => {
+    clearInterval(interval);
+    downloadCSV();
+  };
+
+  const interval = setInterval(scrapeVisible, 1000);
 })();
